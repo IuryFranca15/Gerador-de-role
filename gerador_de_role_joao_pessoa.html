@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#0f172a" />
-  <title>Gerador de Rolê — João Pessoa (V5 Corrigida)</title>
+  <title>Gerador de Rolê — João Pessoa (V6)</title>
   <style>
     :root {
       --bg: #0f172a; --card: #1e293b; --text: #f8fafc;
@@ -78,6 +78,11 @@
       background: rgba(245,158,11,.12); color: #fbbf24; padding: 5px 8px;
       border-radius: 6px; font-size: .82rem;
     }
+    .tag-jovem { background: rgba(244,114,182,.16); color: #f9a8d4; }
+    .endereco, .obs { margin: 8px 0 0; font-size: .9rem; line-height: 1.45; }
+    .obs { color: var(--muted); }
+    .btn-zap { background: rgba(74, 222, 128, 0.14); color: #4ade80; }
+    .btn-zap:hover { background: rgba(74, 222, 128, 0.26); }
     .empty-state {
       text-align: center; color: var(--muted); background: var(--card);
       padding: 24px; border-radius: 12px; border: 1px dashed var(--border);
@@ -123,7 +128,7 @@
         <label for="vibe">Qual é a sua vibe hoje?</label>
         <select id="vibe">
           <option value="Qualquer">Qualquer vibe</option>
-          <option value="Festa">Festa</option>
+          <option value="Festa">Festa / Balada</option>
           <option value="Karaokê">Karaokê</option>
           <option value="Evento cultural">Evento cultural / alternativo</option>
           <option value="Boteco">Boteco</option>
@@ -171,31 +176,48 @@
         </select>
       </div>
 
+      <div class="form-group">
+        <label for="jovem">Quer um point da galera jovem?</label>
+        <select id="jovem">
+          <option value="Indiferente">Indiferente</option>
+          <option value="Sim">Sim, só points jovens 🔥</option>
+        </select>
+      </div>
+
       <div class="actions">
-        <button type="submit" class="primary">Encontrar meu rolê 🎲</button>
+        <button type="submit" class="primary">Encontrar meu rolê 🔎</button>
+        <button type="button" class="secondary" id="sortear">Sortear um só 🎲</button>
         <button type="reset" class="secondary">Limpar filtros</button>
       </div>
     </form>
 
     <section class="results" id="resultados" aria-live="polite"></section>
-    <p class="note">Links do Google Maps abrem a localização oficial e navegação GPS precisa. Confira sempre o horário e a programação atualizada nos perfis antes de sair.</p>
+    <p class="note">Os links do Maps fazem uma busca pelo lugar: confira se o endereço é o certo. Preços, horários e classificação etária podem mudar, então veja os perfis antes de sair.</p>
   </main>
 
   <script>
     // Base de dados V5 otimizada para Google Maps (com buscas limpas sem parênteses ou nomes informais)
     const lugares = [
+      { nome: "Recanto Jampa", busca: "Recanto Jampa Manaíra João Pessoa", bairro: "Manaíra", regiao: "Orla", ambiente: "Misto", vibe: "Festa", musica: "Sim", comida: "Sim", praia: "Não", preco: "Até R$ 60", instagram: "recantojampa", endereco: "Av. Manoel Morais, 83", jovem: true, estimado: true, obs: "Bar e balada com sinuca e equipe LGBTQIA+. Já teve DJs e samba. Horários variam: confira antes." },
+      { nome: "Aluá Bar", busca: "Aluá Bar Manaíra João Pessoa", bairro: "Manaíra", regiao: "Orla", ambiente: "Misto", vibe: "Festa", musica: "Não", comida: "Sim", praia: "Não", preco: "Até R$ 60", instagram: "", endereco: "Av. General Edson Ramalho, 401", jovem: true, estimado: true, obs: "Drinks autorais, petiscos e DJs na calçadinha, com noites de entrada gratuita." },
+      { nome: "Loca Como Tu Madre (Miramar)", busca: "Loca Como Tu Madre (Miramar) Miramar João Pessoa", bairro: "Miramar", regiao: "Outros bairros", ambiente: "Misto", vibe: "Pub", musica: "Sim", comida: "Sim", praia: "Não", preco: "Até R$ 90", instagram: "loca.miramar", endereco: "Rua Joaquim Avundano, 62", jovem: true, estimado: true, obs: "Gastrobar descontraído, com programação musical." },
+      { nome: "Loca Como Tu Madre (Centro)", busca: "Loca Como Tu Madre (Centro) Centro João Pessoa", bairro: "Centro", regiao: "Centro Histórico", ambiente: "Misto", vibe: "Evento cultural", musica: "Sim", comida: "Sim", praia: "Não", preco: "Até R$ 90", instagram: "locacomotumadre.centro", endereco: "Av. General Osório, 122", jovem: true, estimado: true, obs: "Gastrobar em casarão histórico, no corredor de bares da General Osório." },
+      { nome: "Tribus Bar", busca: "Tribus Bar Castelo Branco João Pessoa", bairro: "Castelo Branco", regiao: "Zona Sul", ambiente: "Misto", vibe: "Show", musica: "Sim", comida: "Sim", praia: "Não", preco: "Até R$ 30", instagram: "", endereco: "Rua Onaldo da Silva Coutinho, 393", jovem: true, estimado: true, obs: "Reggae e música ao vivo." },
+      { nome: "Brechó Volver", busca: "Brechó Volver Miramar João Pessoa", bairro: "Miramar", regiao: "Outros bairros", ambiente: "Misto", vibe: "Evento cultural", musica: "Sim", comida: "Não", praia: "Não", preco: "Até R$ 60", instagram: "", endereco: "Rua Severino Alves Aires, 407", jovem: true, estimado: true, obs: "Brechó com shows intimistas, exposições e drinks. Funciona conforme a agenda." },
+      { nome: "Casarão Criativo", busca: "Casarão Criativo Varadouro João Pessoa", bairro: "Varadouro", regiao: "Centro Histórico", ambiente: "Misto", vibe: "Evento cultural", musica: "Sim", comida: "Não", praia: "Não", preco: "Até R$ 30", instagram: "", endereco: "Rua Maciel Pinheiro, 56", jovem: true, estimado: true, obs: "Festas, exposições e eventos culturais. Preço e horário mudam por evento." },
+      { nome: "Usina Cultural Energisa", busca: "Usina Cultural Energisa Tambiá João Pessoa", bairro: "Tambiá", regiao: "Outros bairros", ambiente: "Misto", vibe: "Evento cultural", musica: "Sim", comida: "Sim", praia: "Não", preco: "Até R$ 30", instagram: "", endereco: "Rua João Bernardo de Albuquerque, 243", jovem: true, estimado: true, obs: "Shows, feiras e Café da Usina. Confira a agenda." },
       { nome: "Sabadinho Bom (Praça Rio Branco)", busca: "Praça Rio Branco Centro João Pessoa", bairro: "Centro", regiao: "Centro Histórico", ambiente: "Aberto", vibe: "Evento cultural", musica: "Sim", comida: "Não", praia: "Não", preco: "Até R$ 30", instagram: "" },
       { nome: "Mãe Terra (Praça da Paz)", busca: "Mãe Terra Praça da Paz Bancários João Pessoa", bairro: "Bancários", regiao: "Zona Sul", ambiente: "Aberto", vibe: "Boteco", musica: "Não", comida: "Sim", praia: "Não", preco: "Até R$ 30", instagram: "" },
       { nome: "Toca Pub", busca: "Toca Pub Manaíra João Pessoa", bairro: "Manaíra", regiao: "Orla", ambiente: "Fechado", vibe: "Karaokê", musica: "Não", comida: "Sim", praia: "Não", preco: "Até R$ 60", instagram: "" },
-      { nome: "Empório Café", busca: "Empório Café Tambaú João Pessoa", bairro: "Tambaú", regiao: "Orla", ambiente: "Fechado", vibe: "Festa", musica: "Não", comida: "Não", praia: "Não", preco: "Até R$ 60", instagram: "" },
+      { nome: "Empório Café", busca: "Empório Café Tambaú João Pessoa", bairro: "Tambaú", regiao: "Orla", ambiente: "Fechado", vibe: "Festa", musica: "Não", comida: "Não", praia: "Não", preco: "Até R$ 60", instagram: "", endereco: "Rua Coração de Jesus, 145", jovem: true },
       { nome: "After Pub", busca: "After Pub Manaíra João Pessoa", bairro: "Manaíra", regiao: "Orla", ambiente: "Fechado", vibe: "Pub", musica: "Sim", comida: "Não", praia: "Não", preco: "Até R$ 60", instagram: "" },
-      { nome: "Atol Music Bar", busca: "Atol Music Bar Tambaú João Pessoa", bairro: "Tambaú", regiao: "Orla", ambiente: "Fechado", vibe: "Karaokê", musica: "Sim", comida: "Não", praia: "Não", preco: "Até R$ 60", instagram: "" },
+      { nome: "Atol Music Bar", busca: "Atol Music Bar Tambaú João Pessoa", bairro: "Tambaú", regiao: "Orla", ambiente: "Fechado", vibe: "Karaokê", musica: "Sim", comida: "Não", praia: "Não", preco: "Até R$ 60", instagram: "", jovem: true },
       { nome: "Private Pub", busca: "Private Pub Bessa João Pessoa", bairro: "Bessa", regiao: "Orla", ambiente: "Fechado", vibe: "Karaokê", musica: "Não", comida: "Não", praia: "Não", preco: "Até R$ 60", instagram: "" },
       { nome: "Gringo's Bar", busca: "Gringos Bar Tambaú João Pessoa", bairro: "Tambaú", regiao: "Orla", ambiente: "Misto", vibe: "Pub", musica: "Não", comida: "Não", praia: "Não", preco: "Até R$ 30", instagram: "" },
-      { nome: "General Store", busca: "General Store Centro João Pessoa", bairro: "Centro", regiao: "Centro Histórico", ambiente: "Aberto", vibe: "Evento cultural", musica: "Sim", comida: "Não", praia: "Não", preco: "Até R$ 60", instagram: "" },
-      { nome: "Vila do Porto", busca: "Vila do Porto Varadouro João Pessoa", bairro: "Varadouro", regiao: "Centro Histórico", ambiente: "Misto", vibe: "Evento cultural", musica: "Sim", comida: "Não", praia: "Não", preco: "Até R$ 60", instagram: "" },
-      { nome: "Caravela Cultural", busca: "Caravela Cultural Varadouro João Pessoa", bairro: "Varadouro", regiao: "Centro Histórico", ambiente: "Misto", vibe: "Evento cultural", musica: "Sim", comida: "Não", praia: "Não", preco: "Até R$ 60", instagram: "" },
-      { nome: "Centrô Bar", busca: "Centrô Bar Centro João Pessoa", bairro: "Centro", regiao: "Centro Histórico", ambiente: "Misto", vibe: "Evento cultural", musica: "Não", comida: "Não", praia: "Não", preco: "Até R$ 30", instagram: "" },
+      { nome: "General Store", busca: "General Store Centro João Pessoa", bairro: "Centro", regiao: "Centro Histórico", ambiente: "Aberto", vibe: "Evento cultural", musica: "Sim", comida: "Não", praia: "Não", preco: "Até R$ 60", instagram: "", endereco: "Av. General Osório, 152", jovem: true },
+      { nome: "Vila do Porto", busca: "Vila do Porto Varadouro João Pessoa", bairro: "Varadouro", regiao: "Centro Histórico", ambiente: "Misto", vibe: "Evento cultural", musica: "Sim", comida: "Não", praia: "Não", preco: "Até R$ 60", instagram: "", endereco: "Praça São Frei Pedro Gonçalves, 8", jovem: true },
+      { nome: "Caravela Cultural", busca: "Caravela Cultural Varadouro João Pessoa", bairro: "Varadouro", regiao: "Centro Histórico", ambiente: "Misto", vibe: "Evento cultural", musica: "Sim", comida: "Não", praia: "Não", preco: "Até R$ 60", instagram: "", endereco: "Av. General Osório, 63", jovem: true },
+      { nome: "Centrô Bar", busca: "Centrô Bar Centro João Pessoa", bairro: "Centro", regiao: "Centro Histórico", ambiente: "Misto", vibe: "Evento cultural", musica: "Não", comida: "Não", praia: "Não", preco: "Até R$ 30", instagram: "", jovem: true },
       { nome: "Bar da Cléa", busca: "Bar da Clea Castelo Branco João Pessoa", bairro: "Castelo Branco", regiao: "Zona Sul", ambiente: "Aberto", vibe: "Boteco", musica: "Não", comida: "Não", praia: "Não", preco: "Até R$ 30", instagram: "" },
       { nome: "Bar do Bode", busca: "Bar do Bode Bancários João Pessoa", bairro: "Bancários", regiao: "Zona Sul", ambiente: "Aberto", vibe: "Boteco", musica: "Não", comida: "Não", praia: "Não", preco: "Até R$ 30", instagram: "" },
       { nome: "Bar Seu João", busca: "Bar Seu João Jardim Oceania João Pessoa", bairro: "Jardim Oceania", regiao: "Orla", ambiente: "Aberto", vibe: "Boteco", musica: "Não", comida: "Não", praia: "Não", preco: "Até R$ 60", instagram: "" },
@@ -207,14 +229,14 @@
       { nome: "Esperanto Boteco", busca: "Esperanto Boteco Bessa João Pessoa", bairro: "Bessa", regiao: "Orla", ambiente: "Fechado", vibe: "Pub", musica: "Sim", comida: "Sim", praia: "Não", preco: "Até R$ 60", instagram: "" },
       { nome: "Brasa Espetos e Petiscos", busca: "Brasa Espetos Bancários João Pessoa", bairro: "Bancários", regiao: "Zona Sul", ambiente: "Misto", vibe: "Boteco", musica: "Não", comida: "Sim", praia: "Não", preco: "Até R$ 60", instagram: "" },
       { nome: "Barzin Espetos & Petiscos", busca: "Barzin Espetos Bessa João Pessoa", bairro: "Bessa", regiao: "Orla", ambiente: "Misto", vibe: "Boteco", musica: "Não", comida: "Sim", praia: "Não", preco: "Até R$ 60", instagram: "" },
-      { nome: "Recanto Três Ruas", busca: "Recanto Três Ruas Bancários João Pessoa", bairro: "Bancários", regiao: "Zona Sul", ambiente: "Aberto", vibe: "Couvert", musica: "Sim", comida: "Sim", praia: "Não", preco: "Até R$ 60", instagram: "" },
+      { nome: "Recanto Três Ruas", busca: "Recanto Três Ruas Bancários João Pessoa", bairro: "Bancários", regiao: "Zona Sul", ambiente: "Aberto", vibe: "Couvert", musica: "Sim", comida: "Sim", praia: "Não", preco: "Até R$ 60", instagram: "", jovem: true },
       { nome: "Frigideira Bar e Restaurante", busca: "Frigideira Bar Bessa João Pessoa", bairro: "Bessa", regiao: "Orla", ambiente: "Fechado", vibe: "Couvert", musica: "Sim", comida: "Sim", praia: "Não", preco: "Até R$ 60", instagram: "" },
       { nome: "Donana Pub", busca: "Donana Pub Cabo Branco João Pessoa", bairro: "Cabo Branco", regiao: "Orla", ambiente: "Fechado", vibe: "Couvert", musica: "Sim", comida: "Não", praia: "Não", preco: "Até R$ 60", instagram: "" },
       { nome: "Giramundo Tambaú", busca: "Giramundo Tambaú João Pessoa", bairro: "Tambaú", regiao: "Orla", ambiente: "Fechado", vibe: "Couvert", musica: "Sim", comida: "Sim", praia: "Não", preco: "Até R$ 60", instagram: "" },
       { nome: "BOTECO 55", busca: "Boteco 55 Manaíra João Pessoa", bairro: "Manaíra", regiao: "Orla", ambiente: "Misto", vibe: "Couvert", musica: "Sim", comida: "Sim", praia: "Não", preco: "Até R$ 60", instagram: "" },
       { nome: "Vintage 21 (V21)", busca: "Vintage 21 Cabo Branco João Pessoa", bairro: "Cabo Branco", regiao: "Orla", ambiente: "Fechado", vibe: "Couvert", musica: "Sim", comida: "Sim", praia: "Não", preco: "Até R$ 60", instagram: "" },
       { nome: "John People", busca: "John People Manaíra João Pessoa", bairro: "Manaíra", regiao: "Orla", ambiente: "Fechado", vibe: "Couvert", musica: "Sim", comida: "Não", praia: "Não", preco: "Até R$ 60", instagram: "" },
-      { nome: "Priscylla's Hall (PH)", busca: "Priscylla's Hall João Pessoa", bairro: "Mandacaru", regiao: "Outros bairros", ambiente: "Fechado", vibe: "Show", musica: "Sim", comida: "Não", praia: "Não", preco: "Até R$ 60", instagram: "" },
+      { nome: "Priscylla's Hall (PH)", busca: "Priscylla's Hall João Pessoa", bairro: "Mandacaru", regiao: "Outros bairros", ambiente: "Fechado", vibe: "Show", musica: "Sim", comida: "Não", praia: "Não", preco: "Até R$ 60", instagram: "", jovem: true },
       { nome: "After Club", busca: "After Club Manaíra João Pessoa", bairro: "Manaíra", regiao: "Orla", ambiente: "Fechado", vibe: "Show", musica: "Sim", comida: "Não", praia: "Não", preco: "Até R$ 60", instagram: "" },
       { nome: "Dory's Prime", busca: "Dorys Prime Bessa João Pessoa", bairro: "Bessa", regiao: "Orla", ambiente: "Fechado", vibe: "Show", musica: "Sim", comida: "Não", praia: "Não", preco: "Até R$ 60", instagram: "" },
       { nome: "Giramundo Cabo Branco", busca: "Giramundo Cabo Branco João Pessoa", bairro: "Cabo Branco", regiao: "Orla", ambiente: "Fechado", vibe: "Couvert", musica: "Sim", comida: "Sim", praia: "Sim", preco: "Até R$ 60", instagram: "" },
@@ -249,8 +271,30 @@
       return `<a class="btn-link btn-instagram" href="${url}" target="_blank" rel="noopener noreferrer">📷 ${texto}</a>`;
     }
 
+    function textoBusca(lugar) {
+      if (lugar.endereco) return `${lugar.nome.replace(/ \(.*\)$/, "")}, ${lugar.endereco}, ${lugar.bairro}, João Pessoa - PB`;
+      return lugar.busca || `${lugar.nome}, ${lugar.bairro}, João Pessoa - PB`;
+    }
+
+    function linkWhatsApp(lugar) {
+      const maps = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(textoBusca(lugar))}`;
+      const msg = `Bora nesse rolê? ${lugar.nome} (${lugar.bairro}) ${maps}`;
+      return `<a class="btn-link btn-zap" href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener noreferrer">💬 Chamar a galera</a>`;
+    }
+
+    function embaralhar(lista) {
+      const copia = [...lista];
+      for (let i = copia.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copia[i], copia[j]] = [copia[j], copia[i]];
+      }
+      return copia;
+    }
+
+    let ultimoSorteado = null;
+
     function linkGoogleMaps(lugar) {
-      const query = encodeURIComponent(lugar.busca || `${lugar.nome}, ${lugar.bairro}, João Pessoa - PB`);
+      const query = encodeURIComponent(textoBusca(lugar));
       // URL padronizada do Google Maps que funciona universalmente no PC, Android e iOS
       const urlMaps = `https://www.google.com/maps/search/?api=1&query=${query}`;
       const urlRota = `https://www.google.com/maps/dir/?api=1&destination=${query}`;
@@ -260,8 +304,9 @@
       `;
     }
 
-    function filtrarRoles(event) {
+    function filtrarRoles(event, sortearUm = false) {
       if (event) event.preventDefault();
+      const jovem = document.getElementById("jovem").value;
       const regiao = document.getElementById("regiao").value;
       const ambiente = document.getElementById("ambiente").value;
       const vibe = document.getElementById("vibe").value;
@@ -271,6 +316,7 @@
       const preco = document.getElementById("preco").value;
 
       const resultados = lugares.filter(item => {
+        if (jovem === "Sim" && !item.jovem) return false;
         if (regiao !== "Qualquer" && item.regiao !== regiao) return false;
         if (ambiente !== "Qualquer" && item.ambiente !== ambiente && item.ambiente !== "Misto") return false;
         if (vibe !== "Qualquer" && item.vibe !== vibe) return false;
@@ -289,11 +335,20 @@
 
       const heading = document.createElement("div");
       heading.className = "results-heading";
-      heading.innerHTML = `<h2>Opções para o seu rolê</h2><span class="count">${resultados.length} resultado(s)</span>`;
+      const total = resultados.length === 1 ? "1 resultado" : `${resultados.length} resultados`;
+      heading.innerHTML = sortearUm
+        ? `<h2>Seu rolê sorteado 🎉</h2><span class="count">entre ${resultados.length}</span>`
+        : `<h2>Opções para o seu rolê</h2><span class="count">${total}</span>`;
       container.appendChild(heading);
 
-      const embaralhados = [...resultados].sort(() => Math.random() - 0.5);
-      embaralhados.forEach(item => {
+      let lista = embaralhar(resultados);
+      if (sortearUm) {
+        // evita repetir o mesmo lugar duas vezes seguidas
+        const escolhido = lista.find(l => l !== ultimoSorteado) || lista[0];
+        ultimoSorteado = escolhido;
+        lista = [escolhido];
+      }
+      lista.forEach(item => {
         const card = document.createElement("article");
         card.className = "result-card";
         
@@ -312,6 +367,15 @@
         topo.appendChild(infoTitulo);
         card.appendChild(topo);
 
+        [["endereco", item.endereco && `Endereço: ${item.endereco}`],
+         ["obs", item.obs]].forEach(([classe, texto]) => {
+          if (!texto) return;
+          const p = document.createElement("p");
+          p.className = classe;
+          p.textContent = texto;
+          card.appendChild(p);
+        });
+
         const tags = document.createElement("div");
         tags.className = "tags";
         [
@@ -327,18 +391,34 @@
           tag.textContent = texto;
           tags.appendChild(tag);
         });
+        if (item.jovem) {
+          const selo = document.createElement("span");
+          selo.className = "tag tag-jovem";
+          selo.textContent = "🔥 Point jovem";
+          tags.prepend(selo);
+        }
         card.appendChild(tags);
+        if (item.estimado) {
+          const aviso = document.createElement("p");
+          aviso.className = "obs";
+          aviso.textContent = "ℹ️ Preço e características aproximados. Confirme com o local.";
+          card.appendChild(aviso);
+        }
 
         const linksGroup = document.createElement("div");
         linksGroup.className = "links-group";
-        linksGroup.innerHTML = linkInstagram(item) + linkGoogleMaps(item);
+        linksGroup.innerHTML = linkInstagram(item) + linkGoogleMaps(item) + linkWhatsApp(item);
         card.appendChild(linksGroup);
 
         container.appendChild(card);
       });
     }
 
-    form.addEventListener("submit", filtrarRoles);
+    form.addEventListener("submit", event => filtrarRoles(event));
+    document.getElementById("sortear").addEventListener("click", () => {
+      filtrarRoles(null, true);
+      container.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
     form.addEventListener("reset", () => {
       setTimeout(() => {
         container.innerHTML = "";
